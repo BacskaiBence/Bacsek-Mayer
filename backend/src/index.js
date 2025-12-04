@@ -131,6 +131,55 @@ app.post("/logUser", async (req,res)=>{
     res.json({message: "Succesfully logged in"})
 })
 
+app.delete("/users/:id", auth, async (req,res)=>{
+    const conn= await db.getConnection();
+    const userId=parseInt(req.params.id)
+    if (isNaN(userId)) {
+        throw new Error("Invalid user id");
+    }
+
+    const [values]=await conn.query(`DELETE FROM users WHERE users.id=?;`,[userId]);
+    if (values.affectedRows!=1) {
+        throw new Error("Failed to delete");
+    }
+    db.releaseConnection(conn)
+    res.status(202).json({message : "Succesfully deleted"})
+})
+
+app.put("/users/:id", auth,  async (req,res)=>{
+    const conn= await db.getConnection();
+    const userId=parseInt(req.params.id)
+    if (isNaN(userId)) {
+        throw new Error("Invalid user id");
+    }
+    if (Object.keys(body)!=5) {
+        throw new Error("Invalid body");
+    }
+    if (typeof(body.username)!="string") {
+        throw new Error("Invalid name");
+    }
+    if (typeof(body.password)!="string") {
+        throw new Error("Invalid password");
+    }
+    if (typeof(body.email)!="string") {
+        throw new Error("Invalid email");
+    }
+    if (typeof(body.phone_number)!="string") {
+        throw new Error("Invalid phone_number");
+    }
+    if (typeof(body.address)!="string") {
+        throw new Error("Invalid address");
+    }
+
+    const [values]=await conn.query(`UPDATE users SET username=?, password=?, email=?, phone_number=?, address=? WHERE users.id=?;`,[body.username || null,body.password || null,body.email || null,body.phone_number || null,body.address || null,userId]);
+    if (values.affectedRows!=1) {
+        throw new Error("Failed to update");
+    }
+    db.releaseConnection(conn)
+    res.status(202).json({message : "Succesfully updated"})
+})
+
+
 app.get("/products/get", async (req,res)=>{
     const conn= await db.getConnection();
     const [values]=await conn.query(`SELECT * FROM products;`);
@@ -217,9 +266,34 @@ app.put("/products/:id", auth,  async (req,res)=>{
         throw new Error("Invalid image");
     }
 
-    const [values]=await conn.query(`UPDATE products SET name=?, description=?, price=?, quantity=?, image=? WHERE products.id=?;`,[body.name || "",body.description || "",body.price || "",body.quantity || "",body.image || "",productId]);
+    const [values]=await conn.query(`UPDATE products SET name=?, description=?, price=?, quantity=?, image=? WHERE products.id=?;`,[body.name || null,body.description || null,body.price || null,body.quantity || null,body.image || null,productId]);
     if (values.affectedRows!=1) {
         throw new Error("Failed to update");
+    }
+    db.releaseConnection(conn)
+    res.status(202).json({message : "Succesfully updated"})
+})
+
+app.get("/order", auth, async (req,res)=>{
+    const conn= await db.getConnection();
+    const [values]=await conn.query(`SELECT * FROM orders INNER JOIN users ON users.id=orders.user_id INNER JOIN products ON products.id=orders.product_id;`);
+    if (!values|| values.length<1) {
+        throw new Error("Failed to get order");
+    }
+    db.releaseConnection(conn)
+    res.json({values})
+})
+
+app.delete("/order/:id", auth, async (req,res)=>{
+    const conn= await db.getConnection();
+    const orderId=parseInt(req.params.id)
+    if (isNaN(orderId)) {
+        throw new Error("Invalid order id");
+    }
+
+    const [values]=await conn.query(`DELETE FROM orders WHERE orders.id=?;`,[orderId]);
+    if (values.affectedRows!=1) {
+        throw new Error("Failed to delete");
     }
     db.releaseConnection(conn)
     res.status(202).json({message : "Succesfully deleted"})
@@ -235,5 +309,6 @@ app.listen(3000, async ()=>{
     }else{
         const [admin]= await conn.query(`INSERT INTO usersINSERT INTO users(username,password,email,phone_number,address,entitlement) VALUES ("admin","$2a$12$EeTK/OuWR7yD2NeuOQa.bO9r8E2rqz6NJZ46Wz0/TgmxoeCglmIlq",admin@gmail.com,null,null,1)`);
     }
+    db.releaseConnection(conn)
     console.log("A szerver elindult!")
 })
