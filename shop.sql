@@ -10,7 +10,8 @@ CREATE TABLE users(
     pasword varchar(255),
     email varchar(255),
     phone_number varchar(255),
-    address varchar(255)
+    address varchar(255),
+    entitlement tinyint
 );
 
 CREATE TABLE products(

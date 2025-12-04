@@ -68,7 +68,7 @@ app.post("/regUser", async (req,res)=>{
     if (!body.password||typeof(body.password)!="string") {
         throw new Error("Invalid password");
     }
-    if (!body.email||typeof(body.email)!="string") {
+    if (!body.email||typeof(body.email)!="string"||!body.email.includes("@")) {
         throw new Error("Invalid email");
     }
     if (!body.phone_number||typeof(body.phone_number)!="string") {
@@ -76,6 +76,9 @@ app.post("/regUser", async (req,res)=>{
     }
     if (!body.address||typeof(body.address)!="string") {
         throw new Error("Invalid address");
+    }
+    if (body.password.length<8) {
+        throw new Error("Invalid password length");
     }
 
     const hash= await argon.hash(body.password);
@@ -85,7 +88,7 @@ app.post("/regUser", async (req,res)=>{
         throw new Error("An account already exists in this email address");
     }
 
-    const [upload]= await conn.query(`INSERT INTO users(username,password,email,phone_number,address) VALUES (?,?,?,?,?)`,[body.username,hash,body.email,body.phone_number,body.address]);
+    const [upload]= await conn.query(`INSERT INTO users(username,password,email,phone_number,address,entitlement) VALUES (?,?,?,?,?,?)`,[body.username,hash,body.email,body.phone_number,body.address,0]);
     if (upload.affectedRows!=1) {
         throw new Error("Failed to insert");
     }
@@ -224,6 +227,13 @@ app.put("/products/:id", auth,  async (req,res)=>{
 
 app.use(error)
 
-app.listen(3000, ()=>{
+app.listen(3000, async ()=>{
+    const conn= await db.getConnection();
+    const [users]= await   conn.query(`SELECT * FROM users`);
+    if (users.usename.includes("admin")) {
+
+    }else{
+        const [admin]= await conn.query(`INSERT INTO usersINSERT INTO users(username,password,email,phone_number,address,entitlement) VALUES ("admin","$2a$12$EeTK/OuWR7yD2NeuOQa.bO9r8E2rqz6NJZ46Wz0/TgmxoeCglmIlq",admin@gmail.com,null,null,1)`);
+    }
     console.log("A szerver elindult!")
 })
